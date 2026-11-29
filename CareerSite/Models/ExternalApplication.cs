@@ -106,6 +106,11 @@ public sealed class ExternalApplication
     public Guid JobId { get; set; }
 
     /// <summary>
+    /// Gets or sets the candidate's rated skills.
+    /// </summary>
+    public List<ExternalSkillRating> Skills { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the name of the uploaded file.
     /// </summary>
     [MaxLength(100)]

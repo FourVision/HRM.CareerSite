@@ -129,6 +129,7 @@ Keep the public website identity separate from the recruiter identity and do not
 ## Notes
 
 - The app uses the upstream HRM API to load vacancies and submit external applications.
+- The application form loads job skills and the additional skill catalog from the HRM `GetExternalSkills` action. Rated skills are submitted with the application; the HRM server must support this action and skill persistence.
 - The API key flow sends the configured header name and key to the HRM server.
 - The OAuth flow uses the client credentials grant against Microsoft Entra ID.
 - The site is intended as a branded customer-facing template for Advanced HRM-backed recruiting scenarios.

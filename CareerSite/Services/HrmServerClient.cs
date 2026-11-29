@@ -13,6 +13,7 @@ namespace Hrm.CareerSite.Services;
 public sealed class HrmServerClient(HttpClient httpClient, HrmServerRuntimeConfiguration runtimeConfiguration)
 {
     private const string RecruitmentsPath = "/api/data/RecruitmentProjects/FilterExternalJobOpenings";
+    private const string ExternalSkillsPath = "/api/data/RecruitmentProjects/GetExternalSkills";
     private const string OAuthScope = "api://19d62800-253f-4ad0-9d7e-243c57e2b982/.default";
 
     private static readonly JsonSerializerOptions DefaultSerializerOptions = new(JsonSerializerDefaults.Web)
@@ -56,6 +57,32 @@ public sealed class HrmServerClient(HttpClient httpClient, HrmServerRuntimeConfi
         ODataResponse<JobListing>? jobsResponse = JsonSerializer.Deserialize<ODataResponse<JobListing>>(responseContent, DefaultSerializerOptions);
 
         return jobsResponse?.Value ?? [];
+    }
+
+    /// <summary>Gets the job and additional skills available to an external applicant.</summary>
+    public async Task<IReadOnlyList<ExternalSkill>> GetExternalSkillsAsync(Guid projectId, CancellationToken cancellationToken)
+    {
+        HrmServerOptions options = runtimeConfiguration.CurrentOptions;
+        using HttpRequestMessage request = new(HttpMethod.Post, BuildUrl(options, ExternalSkillsPath))
+        {
+            Content = JsonContent.Create(new { projectId }, options: DefaultSerializerOptions)
+        };
+        await AddAuthorizationAsync(request, options, cancellationToken).ConfigureAwait(false);
+        using HttpResponseMessage response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
+            .ConfigureAwait(false);
+        _ = response.EnsureSuccessStatusCode();
+
+        ExternalSkillsResponse? result = await response.Content.ReadFromJsonAsync<ExternalSkillsResponse>(DefaultSerializerOptions, cancellationToken)
+            .ConfigureAwait(false);
+        if (result?.Skills is null || result.Skills.Any(skill =>
+            skill is null || skill.Id == Guid.Empty || string.IsNullOrWhiteSpace(skill.Name) || skill.Levels is null ||
+            skill.Levels.Any(level => level is null || level.Id == Guid.Empty)) ||
+            result.Skills.Select(skill => skill.Id).Distinct().Count() != result.Skills.Count)
+        {
+            throw new InvalidOperationException("The HRM server returned an invalid skills response.");
+        }
+
+        return result.Skills;
     }
 
     private async Task AddAuthorizationAsync(
@@ -191,6 +218,11 @@ public sealed class HrmServerClient(HttpClient httpClient, HrmServerRuntimeConfi
 
         [JsonPropertyName("value")]
         public List<T>? Value { get; init; }
+    }
+
+    private sealed class ExternalSkillsResponse
+    {
+        public List<ExternalSkill>? Skills { get; init; }
     }
 
     private sealed class DateOnlyJsonConverter : JsonConverter<DateOnly>

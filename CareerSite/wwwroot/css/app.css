@@ -397,6 +397,11 @@ a.site-pill-accent.active {
     margin-bottom: 4px;
 }
 
+.oh-skill-remove {
+    display: flex;
+    align-items: end;
+}
+
 .oh-textarea {
     min-height: 120px;
     resize: vertical;

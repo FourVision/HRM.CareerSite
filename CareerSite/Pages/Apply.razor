@@ -4,6 +4,7 @@
 @using Hrm.CareerSite.Services
 @using Microsoft.AspNetCore.Components.Forms
 @using System.Globalization
+@using System.Text.Json
 @inject JobListingsApiClient JobListingsApiClient
 @inject NavigationManager NavigationManager
 
@@ -74,6 +75,89 @@
                             }
                         </InputSelect>
                         <ValidationMessage For="() => Application.Location" />
+                    </div>
+                </div>
+            </article>
+
+            <article class="oh-card oh-form-section">
+                <div class="mb-4">
+                    <h2 class="oh-card-title">Skills for this job</h2>
+                    <p class="oh-meta">Select your level for each skill you would like to rate.</p>
+                </div>
+                @if (JobSkills.Count == 0)
+                {
+                    <p class="oh-text-muted">No job skills are listed for this opportunity.</p>
+                }
+                else
+                {
+                    <div class="oh-fields-grid">
+                        @foreach (SkillSelection selection in JobSkills)
+                        {
+                            <div class="oh-field" @key="selection.Skill.Id">
+                                <label for="@($"job-skill-{selection.Skill.Id}")">@selection.Skill.Name</label>
+                                @if (selection.Skill.Levels.Count == 0)
+                                {
+                                    <p class="oh-text-muted">No rating levels are available for this skill.</p>
+                                }
+                                else
+                                {
+                                    <InputSelect id="@($"job-skill-{selection.Skill.Id}")" class="oh-input" @bind-Value="selection.RatingLevelId">
+                                        <option value="">Select a level</option>
+                                        @foreach (ExternalSkillLevel level in selection.Skill.Levels)
+                                        {
+                                            <option value="@level.Id">@LevelLabel(level)</option>
+                                        }
+                                    </InputSelect>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </article>
+
+            <article class="oh-card oh-form-section">
+                <div class="mb-4">
+                    <h2 class="oh-card-title">Additional skills</h2>
+                    <p class="oh-meta">Add other skills and select your level. Only rated skills are submitted.</p>
+                </div>
+                @foreach (SkillSelection selection in AdditionalSkills)
+                {
+                    <div class="oh-fields-grid" @key="selection.Skill.Id">
+                        <div class="oh-field">
+                            <label for="@($"additional-skill-{selection.Skill.Id}")">@selection.Skill.Name</label>
+                            @if (selection.Skill.Levels.Count == 0)
+                            {
+                                <p class="oh-text-muted">No rating levels are available for this skill.</p>
+                            }
+                            else
+                            {
+                                <InputSelect id="@($"additional-skill-{selection.Skill.Id}")" class="oh-input" @bind-Value="selection.RatingLevelId">
+                                    <option value="">Select a level</option>
+                                    @foreach (ExternalSkillLevel level in selection.Skill.Levels)
+                                    {
+                                        <option value="@level.Id">@LevelLabel(level)</option>
+                                    }
+                                </InputSelect>
+                            }
+                        </div>
+                        <div class="oh-field oh-skill-remove">
+                            <button type="button" class="oh-btn oh-btn-secondary" @onclick="() => RemoveAdditionalSkill(selection)">Remove @selection.Skill.Name</button>
+                        </div>
+                    </div>
+                }
+                <div class="oh-fields-grid">
+                    <div class="oh-field">
+                        <label for="additional-skill-picker">Add a skill</label>
+                        <InputSelect id="additional-skill-picker" class="oh-input" @bind-Value="SelectedAdditionalSkillId">
+                            <option value="">Select a skill</option>
+                            @foreach (ExternalSkill skill in AvailableAdditionalSkills)
+                            {
+                                <option value="@skill.Id">@skill.Name</option>
+                            }
+                        </InputSelect>
+                    </div>
+                    <div class="oh-field oh-skill-remove">
+                        <button type="button" class="oh-btn oh-btn-secondary" @onclick="AddAdditionalSkill" disabled="@(SelectedAdditionalSkillId is null)">Add skill</button>
                     </div>
                 </div>
             </article>
@@ -180,7 +264,7 @@
 
             <div class="oh-actions">
                 <button type="button" class="oh-btn oh-btn-secondary" @onclick="Cancel">Cancel</button>
-                <button type="submit" class="oh-btn oh-btn-primary">Submit application</button>
+                <button type="submit" class="oh-btn oh-btn-primary" disabled="@IsSubmitting">Submit application</button>
             </div>
         </EditForm>
     }
@@ -192,6 +276,7 @@
 
     private JobListing? Job;
     private bool IsLoading = true;
+    private bool IsSubmitting;
     private string? LoadError;
 
     private ExternalApplication Application = new();
@@ -205,6 +290,12 @@
     private string? CvFileName { get; set; }
     private byte[]? CvContent;
     private List<RegionInfo>? CountriesList;
+    private readonly List<SkillSelection> JobSkills = [];
+    private readonly List<SkillSelection> AdditionalSkills = [];
+    private IReadOnlyList<ExternalSkill> Skills = [];
+    private Guid? SelectedAdditionalSkillId;
+    private IEnumerable<ExternalSkill> AvailableAdditionalSkills => Skills.Where(skill =>
+        !skill.IsJobSkill && AdditionalSkills.All(selected => selected.Skill.Id != skill.Id));
 
     protected override async Task OnInitializedAsync()
     {
@@ -216,7 +307,18 @@
             if (Job is null)
             {
                 LoadError = "Job not found.";
+                return;
             }
+            try
+            {
+                Skills = await JobListingsApiClient.GetExternalSkillsAsync(JobId);
+            }
+            catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException)
+            {
+                LoadError = "Unable to load skills for this job. Please try again later.";
+                return;
+            }
+            JobSkills.AddRange(Skills.Where(skill => skill.IsJobSkill).Select(skill => new SkillSelection(skill)));
             EditContext = new EditContext(Application);
             MessageStore = new ValidationMessageStore(EditContext);
             CountriesList = CultureInfo.GetCultures(CultureTypes.SpecificCultures).Select(c => new RegionInfo(c.Name)).GroupBy(r => r.TwoLetterISORegionName).Select(g => g.First()).OrderBy(r => r.EnglishName).ToList();
@@ -229,11 +331,30 @@
         {
             LoadError = "Unable to load job right now.";
         }
+        catch (JsonException)
+        {
+            LoadError = "Unable to load job right now.";
+        }
         finally
         {
             IsLoading = false;
         }
     }
+
+    private static string LevelLabel(ExternalSkillLevel level) =>
+        string.IsNullOrWhiteSpace(level.Description) ? level.Level : $"{level.Level} - {level.Description}";
+
+    private void AddAdditionalSkill()
+    {
+        ExternalSkill? skill = AvailableAdditionalSkills.FirstOrDefault(skill => skill.Id == SelectedAdditionalSkillId);
+        if (skill is not null)
+        {
+            AdditionalSkills.Add(new SkillSelection(skill));
+        }
+        SelectedAdditionalSkillId = null;
+    }
+
+    private void RemoveAdditionalSkill(SkillSelection selection) => AdditionalSkills.Remove(selection);
 
     private async Task OnFileSelected(InputFileChangeEventArgs e)
     {
@@ -285,17 +406,26 @@
         }
         try
         {
+            IsSubmitting = true;
             Application.JobId = JobId;
+            Application.Skills = JobSkills.Concat(AdditionalSkills)
+                .Where(selection => selection.RatingLevelId.HasValue)
+                .Select(selection => new ExternalSkillRating(selection.Skill.Id, selection.RatingLevelId!.Value))
+                .ToList();
             bool success = await JobListingsApiClient.SubmitApplicationAsync(Application);
             await ShowAlertAsync(success);
+            if (success)
+            {
+                Cancel();
+            }
         }
-        catch (Exception)
+        catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException)
         {
             await ShowAlertAsync(false);
         }
         finally
         {
-            Cancel();
+            IsSubmitting = false;
         }
     }
 
@@ -322,4 +452,10 @@
     }
 
     private void Cancel() => NavigationManager.NavigateTo("");
+
+    private sealed class SkillSelection(ExternalSkill skill)
+    {
+        public ExternalSkill Skill { get; } = skill;
+        public Guid? RatingLevelId { get; set; }
+    }
 }

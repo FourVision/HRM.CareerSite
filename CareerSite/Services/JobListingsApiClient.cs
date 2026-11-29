@@ -27,6 +27,12 @@ public sealed class JobListingsApiClient(HrmServerClient hrmServerClient)
         return await hrmServerClient.GetJobsAsync(filterObject, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>Gets the skills and rating levels for a job application.</summary>
+    public Task<IReadOnlyList<ExternalSkill>> GetExternalSkillsAsync(Guid projectId, CancellationToken cancellationToken = default)
+    {
+        return hrmServerClient.GetExternalSkillsAsync(projectId, cancellationToken);
+    }
+
     /// <summary>
     /// Submits an application for the specified job as JSON. The application model may contain a Base64-encoded file in ExternalApplication.Base64Content.
     /// Returns true when the submission succeeded, false when it failed (for example when the server returned a non-success status code).
