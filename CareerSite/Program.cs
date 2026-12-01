@@ -2,6 +2,8 @@ using Hrm.CareerSite;
 using Hrm.CareerSite.Configuration;
 using Hrm.CareerSite.Models;
 using Hrm.CareerSite.Services;
+using System.Net;
+using Microsoft.AspNetCore.Antiforgery;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -29,6 +31,37 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseAntiforgery();
+
+app.MapPost("/connection-settings/disconnect", async (
+    HttpContext context,
+    IAntiforgery antiforgery,
+    HrmServerRuntimeConfiguration runtimeConfiguration) =>
+{
+    IPAddress? remoteAddress = context.Connection.RemoteIpAddress;
+    if (remoteAddress is null || !IPAddress.IsLoopback(remoteAddress) ||
+        context.Request.Headers.ContainsKey("Forwarded") ||
+        context.Request.Headers.ContainsKey("X-Forwarded-For"))
+    {
+        return Results.StatusCode(StatusCodes.Status403Forbidden);
+    }
+
+    if (!runtimeConfiguration.IsManualSetupAvailable)
+    {
+        return Results.NotFound();
+    }
+
+    try
+    {
+        await antiforgery.ValidateRequestAsync(context);
+    }
+    catch (AntiforgeryValidationException)
+    {
+        return Results.BadRequest();
+    }
+
+    runtimeConfiguration.Disconnect();
+    return Results.Redirect("/");
+});
 
 app.MapGet("/jobs", async (
     HttpRequest request,

@@ -12,6 +12,11 @@ public sealed class HrmServerRuntimeConfiguration(IOptionsMonitor<HrmServerOptio
     private HrmServerOptions currentOptions = optionsMonitor.CurrentValue;
 
     /// <summary>
+    /// Gets whether this application instance started in manual setup mode.
+    /// </summary>
+    public bool IsManualSetupAvailable { get; } = IsSetupMode(optionsMonitor.CurrentValue);
+
+    /// <summary>
     /// Gets the currently active HRM server options.
     /// </summary>
     public HrmServerOptions CurrentOptions
@@ -28,7 +33,23 @@ public sealed class HrmServerRuntimeConfiguration(IOptionsMonitor<HrmServerOptio
     /// <summary>
     /// Gets a value indicating whether setup mode is enabled.
     /// </summary>
-    public bool IsSetupModeEnabled => string.IsNullOrWhiteSpace(CurrentOptions.Authentication.Mode) || CurrentOptions.Authentication.Mode.Equals("None", StringComparison.OrdinalIgnoreCase);
+    public bool IsSetupModeEnabled => IsSetupMode(CurrentOptions);
+
+    /// <summary>
+    /// Clears a manually configured connection and returns to setup mode.
+    /// </summary>
+    public void Disconnect()
+    {
+        lock (syncRoot)
+        {
+            if (!IsManualSetupAvailable)
+            {
+                throw new InvalidOperationException("Connection settings are not available for externally configured instances.");
+            }
+
+            currentOptions = new HrmServerOptions { Host = currentOptions.Host };
+        }
+    }
 
     /// <summary>
     /// Applies API key settings and exits setup mode.
@@ -116,6 +137,10 @@ public sealed class HrmServerRuntimeConfiguration(IOptionsMonitor<HrmServerOptio
             currentOptions = options;
         }
     }
+
+    private static bool IsSetupMode(HrmServerOptions options) =>
+        string.IsNullOrWhiteSpace(options.Authentication.Mode) ||
+        options.Authentication.Mode.Equals("None", StringComparison.OrdinalIgnoreCase);
 
     private static void ValidateHost(string host)
     {

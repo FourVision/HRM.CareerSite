@@ -89,7 +89,16 @@
 else
 {
     <div class="oh-page-header">
-        <div class="oh-breadcrumb">Home · Recruitment · Opportunity Hub</div>
+        <div class="connection-header">
+            <div class="oh-breadcrumb">Home · Recruitment · Opportunity Hub</div>
+            @if (RuntimeConfiguration.IsManualSetupAvailable)
+            {
+                <form method="post" action="/connection-settings/disconnect" data-enhance="false">
+                    <AntiforgeryToken />
+                    <button type="submit" class="oh-btn oh-btn-ghost connection-disconnect">Disconnect</button>
+                </form>
+            }
+        </div>
         <h1 class="oh-page-title">Opportunity Hub</h1>
         <p class="oh-page-subtitle">Find your next role. Search by keyword, department or location.</p>
         <div class="oh-tabs" role="tablist">
@@ -295,7 +304,7 @@ else
 }
 
 @code {
-    private readonly SetupConfigurationModel SetupConfiguration = new();
+    private SetupConfigurationModel SetupConfiguration = new();
     private bool IsSetupMode;
     private bool IsApplyingSetup;
     private string? SetupErrorMessage;
@@ -635,6 +644,7 @@ else
             {
                 RuntimeConfiguration.ConfigureOAuth(SetupConfiguration.Host, SetupConfiguration.OAuthTenantId, SetupConfiguration.OAuthClientId, SetupConfiguration.OAuthClientSecret);
             }
+            SetupConfiguration = new SetupConfigurationModel();
             IsSetupMode = false;
             await LoadJobsAsync();
         }

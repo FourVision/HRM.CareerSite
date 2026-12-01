@@ -81,6 +81,8 @@ $env:HrmServer__Authentication__ApiKey = "<your-api-key>"
 
 If `HrmServer__Authentication__Mode` is set to `None`, the site opens in setup mode and lets you enter the connection details in the UI. For production deployments, store the final values as environment variables so they survive restarts and do not need to be re-entered.
 
+When started in setup mode, the Opportunity Hub also shows **Disconnect**. This disconnects the current connection and returns to setup so new details can be entered. Disconnect requests are restricted to local connections and require an antiforgery token. Do not expose the app through a local proxy that omits forwarding headers, as the proxy would appear to be a local client. The connection is shared by all visitors and exists only for the lifetime of the app instance. The button is not shown when the instance starts with externally configured authentication. The setup form itself is unauthenticated, so do not expose manual setup mode on a public deployment.
+
 ## Local setup
 
 1. Clone the repository.

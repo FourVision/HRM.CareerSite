@@ -128,6 +128,19 @@ code {
     margin-bottom: 8px;
 }
 
+.connection-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.oh-btn.connection-disconnect {
+    min-height: 0;
+    padding: 5px 10px;
+    font-size: 12px;
+}
+
 /* -------------------------------------------------------------------------
    Site layout
    ------------------------------------------------------------------------- */
