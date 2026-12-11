@@ -14,6 +14,7 @@ public sealed class HrmServerClient(HttpClient httpClient, HrmServerRuntimeConfi
 {
     private const string RecruitmentsPath = "/api/data/RecruitmentProjects/FilterExternalJobOpenings";
     private const string ExternalSkillsPath = "/api/data/RecruitmentProjects/GetExternalSkills";
+    private const string SingleRecruitmentPath = "/api/data/RecruitmentProjects/GetExternalJobById";
     private const string OAuthScope = "api://19d62800-253f-4ad0-9d7e-243c57e2b982/.default";
 
     private static readonly JsonSerializerOptions DefaultSerializerOptions = new(JsonSerializerDefaults.Web)
@@ -83,6 +84,44 @@ public sealed class HrmServerClient(HttpClient httpClient, HrmServerRuntimeConfi
         }
 
         return result.Skills;
+    }
+
+    /// <summary>
+    /// Gets a single externally published job listing by identifier from the configured HRM upstream server.
+    /// </summary>
+    /// <param name="id">The unique identifier of the vacancy to retrieve.</param>
+    /// <param name="language">The language code used for localized vacancy fields.</param>
+    /// <param name="cancellationToken">A token used to cancel the request.</param>
+    /// <returns>
+    /// The matching <see cref="JobListing"/> when found; otherwise <see langword="null"/>.
+    /// </returns>
+    public async Task<JobListing?> GetJobAsync(Guid id, string language, CancellationToken cancellationToken)
+    {
+        if (id == Guid.Empty)
+        {
+            throw new ArgumentException("Job id must not be empty.", nameof(id));
+        }
+        if (string.IsNullOrWhiteSpace(language))
+        {
+            throw new ArgumentException("Language is required.", nameof(language));
+        }
+
+        string escapedLanguage = Uri.EscapeDataString(language.Replace("'", "''", StringComparison.Ordinal));
+
+        HrmServerOptions options = runtimeConfiguration.CurrentOptions;
+        using HttpRequestMessage request = new(HttpMethod.Get, BuildUrl(options, $"{SingleRecruitmentPath}(jobId={id},language='{escapedLanguage}')"));
+        await AddAuthorizationAsync(request, options, cancellationToken).ConfigureAwait(false);
+        using HttpResponseMessage response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        _ = response.EnsureSuccessStatusCode();
+        string responseContent = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+        JobListing? jobResponse = JsonSerializer.Deserialize<JobListing>(responseContent, DefaultSerializerOptions);
+        return jobResponse;
     }
 
     private async Task AddAuthorizationAsync(

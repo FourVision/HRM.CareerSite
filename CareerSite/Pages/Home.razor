@@ -197,18 +197,7 @@ else
                             }
                         </div>
                         <div class="oh-card-aside">
-                            @{
-                                var today = DateOnly.FromDateTime(DateTime.Today); var daysAgo = today.DayNumber - job.OpenDate.DayNumber;
-                            }
-
-                            @if (job.DaysToClose.HasValue && job.DaysToClose.Value < 0)
-                            {
-                                <text>Closed @(-job.DaysToClose.Value) days ago</text>
-                            }
-                            else
-                            {
-                                <text>Posted @(daysAgo switch { 0 => "today", 1 => "1 day ago", _ => $"{daysAgo} days ago" })</text>
-                            }
+                            <text>@JobListingDisplayFormatter.GetPostedText(job)</text>
                         </div>
                     </div>
                     <p class="oh-body-text">@((MarkupString)GetDescription(job))</p>
@@ -217,6 +206,7 @@ else
                         <a href="javascript:void(0);" class="oh-link" style="text-decoration:none; cursor:pointer;" @onclick="() => ToggleDescription(job.Id)"> @(IsExpanded(job.Id) ? "Show less" : "Show more")</a>
                     }
                     <div class="oh-actions">
+                        <button type="button" class="oh-btn oh-btn-secondary oh-btn-compact" @onclick="() => NavigateToDetails(job.Id)">ⓘ Details</button>
                         <button type="button" class="oh-btn oh-btn-primary oh-btn-compact" @onclick="() => NavigateToApply(job.Id)" disabled="@(job.DaysToClose.HasValue && job.DaysToClose < 0)">Apply</button>
                         <button type="button" class="oh-btn oh-btn-secondary oh-btn-compact" @onclick="() => ToggleFavorite(job.Id, job.JobTitle)">@(IsFavorited(job.Id) ? "★ Remove Favorite" : "☆ Add to Favorites")</button>
                     </div>
@@ -543,6 +533,12 @@ else
     }
 
     private static bool IsRecentlyOpened(DateOnly openDate) => (DateTime.UtcNow.Date - openDate.ToDateTime(TimeOnly.MinValue).Date).Days <= 7;
+
+    private void NavigateToDetails(Guid jobId)
+    {
+        if (jobId == Guid.Empty) { ShowNotice("Unable to determine job details."); return; }
+        NavigationManager.NavigateTo($"/jobs/{jobId}");
+    }
 
     private void NavigateToApply(Guid jobId)
     {

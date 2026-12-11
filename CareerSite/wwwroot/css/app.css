@@ -667,6 +667,70 @@ a.site-pill-accent.active {
     pointer-events: auto;
 }
 
+/* --- Job detail page ---------------------------------------------------- */
+
+.oh-job-detail-header {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.oh-job-detail-top-actions {
+    margin-top: 8px;
+}
+
+.oh-job-detail-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+    gap: 16px;
+    align-items: start;
+}
+
+.oh-job-detail-main {
+    min-width: 0;
+}
+
+.oh-job-detail-full-description {
+    min-width: 0;
+}
+
+.oh-job-detail-full-description .oh-body-text {
+    margin-top: 10px;
+}
+
+.oh-job-detail-full-description .oh-body-text p:first-child {
+    margin-top: 0;
+}
+
+.oh-job-detail-side-panel {
+    position: sticky;
+    top: 20px;
+}
+
+.oh-job-detail-facts {
+    margin: 14px 0;
+}
+
+.oh-job-detail-facts dt {
+    color: var(--oh-muted);
+    font-weight: 700;
+    font-size: 12px;
+    margin-top: 10px;
+}
+
+.oh-job-detail-facts dd {
+    margin: 4px 0 0;
+    font-weight: 700;
+}
+
+.oh-job-detail-apply-side {
+    width: 100%;
+}
+
+.oh-job-detail-mobile-cta {
+    display: none;
+}
+
 @media (max-width: 900px) {
     .oh-toolbar {
         grid-template-columns: 1fr;
@@ -693,6 +757,45 @@ a.site-pill-accent.active {
     .oh-fields-grid,
     .oh-checks-row {
         grid-template-columns: 1fr;
+    }
+
+    .oh-job-detail-layout {
+        grid-template-columns: 1fr;
+        padding-bottom: 84px;
+    }
+
+    .oh-job-detail-top-actions {
+        display: grid;
+        grid-template-columns: 1fr;
+        width: 100%;
+        margin-top: 4px;
+        row-gap: 8px;
+    }
+
+    .oh-job-detail-top-actions .oh-btn {
+        width: 100%;
+    }
+
+    .oh-job-detail-side-panel {
+        position: static;
+    }
+
+    .oh-job-detail-side-panel .oh-job-detail-apply-side {
+        display: none;
+    }
+
+    .oh-job-detail-mobile-cta {
+        display: block;
+        position: sticky;
+        bottom: 0;
+        z-index: 3;
+        padding: 10px 22px;
+        background: var(--oh-surface);
+        border-top: 1px solid var(--oh-line);
+    }
+
+    .oh-job-detail-mobile-cta .oh-btn {
+        width: 100%;
     }
 }
 

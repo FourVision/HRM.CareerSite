@@ -1,0 +1,83 @@
+@page "/jobs/{JobId:guid}"
+@using Hrm.CareerSite.Services
+
+<PageTitle>Job details</PageTitle>
+
+@if (IsLoading)
+{
+    <div class="oh-section">
+        <p class="oh-text-muted">Loading job details...</p>
+    </div>
+}
+else if (Job is null)
+{
+    <div class="oh-page-header">
+        <div class="oh-breadcrumb">Home · Recruitment · Opportunity Hub · Job details</div>
+        <h1 class="oh-page-title">Vacancy not available</h1>
+        <p class="oh-page-subtitle">This vacancy is unpublished or no longer available.</p>
+    </div>
+    <div class="oh-section">
+        <div class="oh-empty-state">@LoadError</div>
+        <div class="oh-actions">
+            <button type="button" class="oh-btn oh-btn-secondary" @onclick="BackToOverview">Return to opportunities</button>
+        </div>
+    </div>
+}
+else
+{
+    <div class="oh-page-header oh-job-detail-header">
+        <div class="oh-breadcrumb">Home · Recruitment · Opportunity Hub · Job details</div>
+        <h1 class="oh-page-title">@Job.JobTitle</h1>
+        <p class="oh-page-subtitle">Learn more about this role and apply when you are ready.</p>
+
+        <div class="oh-actions oh-job-detail-top-actions">
+            <button type="button" class="oh-btn oh-btn-secondary" @onclick="BackToOverview">← Back to opportunities</button>
+            @if (CanApply(Job))
+            {
+                <button type="button" class="oh-btn oh-btn-primary" @onclick="ApplyNow">Apply now</button>
+            }            
+        </div>
+    </div>
+
+    <div class="oh-section oh-job-detail-layout">
+        <div class="oh-job-detail-main">
+            <article class="oh-card">
+                <h2 class="oh-card-title">About the role</h2>
+                <p class="oh-body-text">@((MarkupString)GetPreferredSummary(Job))</p>
+            </article>            
+            <article class="oh-card oh-job-detail-full-description">
+                <h2 class="oh-card-title">Full job description</h2>
+                <div class="oh-body-text">@((MarkupString)GetPreferredFullDescription(Job))</div>
+            </article>
+        </div>
+
+        <aside class="oh-card oh-job-detail-side-panel">
+            <h2 class="oh-card-title">Job information</h2>
+            <dl class="oh-job-detail-facts">
+                <dt>Posted</dt>
+                <dd>@JobListingDisplayFormatter.GetPostedText(Job)</dd>
+                @if (!string.IsNullOrWhiteSpace(Job.DepartmentName))
+                {
+                    <dt>Department</dt>
+                    <dd>@Job.DepartmentName</dd>
+                }
+                @if (Job.FTE.HasValue)
+                {
+                    <dt>FTE</dt>
+                    <dd>@Job.FTE.Value.ToString("0.##")</dd>
+                }
+            </dl>  
+            @if (CanApply(Job))
+            {
+                <button type="button" class="oh-btn oh-btn-primary oh-job-detail-apply-side" @onclick="ApplyNow">Apply now</button>
+            }            
+        </aside>
+    </div>
+
+    @if (CanApply(Job))
+    {
+        <div class="oh-job-detail-mobile-cta">
+            <button type="button" class="oh-btn oh-btn-primary" @onclick="ApplyNow">Apply now</button>
+        </div>
+    }    
+}
